@@ -1,0 +1,38 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+env:
+  IMAGE: ghcr.io/mcfedr/claude-rc
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --pull --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" -t claude-rc .
+      - id: version
+        run: |
+          version=$(docker run --rm --entrypoint claude claude-rc --version | cut -d' ' -f1)
+          echo "tag=$version-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+      - if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - if: github.event_name != 'pull_request'
+        run: |
+          for tag in "${{ steps.version.outputs.tag }}" latest; do
+            docker tag claude-rc "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done
