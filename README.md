@@ -3,8 +3,13 @@
 A small arm64 image that runs [Claude Code Remote Control](https://code.claude.com/docs/en/remote-control)
 as a service, for coding sessions driven from claude.ai/code or the Claude mobile app.
 
-It has Claude Code from the stable apt channel, git, gh, ssh, jq, ripgrep and python3. There is no sudo, so
-anything else that sessions need has to be added to the `Dockerfile`.
+It has Claude Code from the stable apt channel, git, gh, ssh, kubectl, jq, ripgrep, python3, a C toolchain, and
+[fnm](https://github.com/Schniz/fnm) and rustup. There is no sudo, so anything else that sessions need has to be
+added to the `Dockerfile`.
+
+The first start installs the current Node LTS and stable Rust into the home volume. After that they are updated
+from a session, with `fnm install --lts` and `rustup update`. A `.node-version` or `.nvmrc` selects the Node version
+in a project.
 
 ## Running
 
